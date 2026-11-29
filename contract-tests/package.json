@@ -1,0 +1,24 @@
+{
+  "name": "dogmate-contract-tests",
+  "private": true,
+  "type": "module",
+  "description": "Black-box HTTP + Socket.io contract tests for the DogMate API. Implementation-agnostic: run them against the Node backend or a replacement.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:node": "DATABASE_URL=${DATABASE_URL:-postgresql://build:build@localhost:5432/build} npm --prefix ../backend run build && SERVER_CMD='node dist/server.js' SERVER_CWD=../backend vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/pg": "8.15.5",
+    "embedded-postgres": "17.11.0-beta.19",
+    "pg": "8.16.3",
+    "socket.io-client": "4.8.1",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "@embedded-postgres/linux-x64@17.11.0-beta.19": true
+  }
+}
