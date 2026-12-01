@@ -43,8 +43,20 @@ file if one is present:
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Image uploads |
 | `RUST_LOG` | Log filter, default `info,sqlx=warn` |
 
-The database schema is still owned by Prisma. Run
-`npx prisma migrate deploy` from `../backend` before starting.
+### Migrations
+
+```bash
+DATABASE_URL=postgresql://... cargo run -- migrate
+```
+
+This applies pending migrations from `../backend/prisma/migrations`, which
+are embedded in the binary at build time. It keeps Prisma's
+`_prisma_migrations` history and checksums and takes the same advisory lock,
+so it's interchangeable with `npx prisma migrate deploy`: either tool sees
+the other's work as already applied. Each migration runs in a transaction,
+so a failure leaves nothing half-applied, and the next run retries it.
+
+Deployment and the switch-over plan are in [DEPLOY.md](DEPLOY.md).
 
 ## Testing
 
@@ -57,7 +69,8 @@ cd ../contract-tests && npm run test:rust   # full API contract suite
 
 | Path | Contents |
 |---|---|
-| `src/main.rs` | Router, middleware order, startup |
+| `src/main.rs` | Router, middleware order, startup, `migrate` subcommand |
+| `src/migrate.rs`, `build.rs` | Prisma-compatible migration runner; embeds the SQL files |
 | `src/routes/` | One module per Express controller |
 | `src/models.rs` | Row types. Postgres enums are selected as `::text`; Prisma's camelCase columns are quoted |
 | `src/validation/` | express-validator rules, including validator.js's `isEmail`, `normalizeEmail`, `isMobilePhone` (patterns generated from validator@13.15.26) and `isISO8601` |

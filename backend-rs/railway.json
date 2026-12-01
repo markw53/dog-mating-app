@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "backend-rs/Dockerfile",
+    "watchPatterns": ["backend-rs/**", "backend/prisma/migrations/**"]
+  },
+  "deploy": {
+    "preDeployCommand": "dogmate-api migrate",
+    "startCommand": "dogmate-api",
+    "healthcheckPath": "/",
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 3
+  }
+}

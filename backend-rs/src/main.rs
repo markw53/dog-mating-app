@@ -3,6 +3,7 @@ mod config;
 mod error;
 mod http;
 mod js;
+mod migrate;
 mod models;
 mod routes;
 mod services;
@@ -18,7 +19,10 @@ use axum::{
 };
 use serde_json::json;
 use socketioxide::SocketIo;
-use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
+use sqlx::{
+    ConnectOptions,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
 use std::{net::SocketAddr, str::FromStr, time::Duration};
 use tower_http::{
     compression::CompressionLayer,
@@ -172,9 +176,52 @@ async fn shutdown_signal() {
     tokio::select! { _ = ctrl_c => {}, _ = terminate => {} }
 }
 
+fn init_logging() {
+    let filter =
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn"));
+    if config::is_production() {
+        tracing_subscriber::fmt()
+            .with_env_filter(filter)
+            .json()
+            .init();
+    } else {
+        // Colour only on a terminal, so captured logs stay plain text
+        tracing_subscriber::fmt()
+            .with_env_filter(filter)
+            .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
+            .init();
+    }
+}
+
+/// `dogmate-api migrate` — the pre-deploy step; needs only DATABASE_URL
+async fn migrate_command() -> anyhow::Result<()> {
+    let Some(url) = config::env_nonempty("DATABASE_URL") else {
+        eprintln!("Missing required environment variables: DATABASE_URL");
+        std::process::exit(1);
+    };
+    let mut conn = connect_options(&url)?.connect().await?;
+    let applied = migrate::run(&mut conn).await?;
+    if applied == 0 {
+        tracing::info!("No pending migrations");
+    } else {
+        tracing::info!(applied, "Migrations complete");
+    }
+    Ok(())
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let _ = dotenvy::dotenv();
+    init_logging();
+
+    match std::env::args().nth(1).as_deref() {
+        None | Some("serve") => {}
+        Some("migrate") => return migrate_command().await,
+        Some(other) => {
+            eprintln!("Unknown command `{other}`. Usage: dogmate-api [serve|migrate]");
+            std::process::exit(2);
+        }
+    }
 
     let config = match Config::from_env() {
         Ok(c) => c,
@@ -186,17 +233,6 @@ async fn main() -> anyhow::Result<()> {
             std::process::exit(1);
         }
     };
-
-    let filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn"));
-    if config.is_production {
-        tracing_subscriber::fmt()
-            .with_env_filter(filter)
-            .json()
-            .init();
-    } else {
-        tracing_subscriber::fmt().with_env_filter(filter).init();
-    }
 
     let db = match PgPoolOptions::new()
         .max_connections(10)

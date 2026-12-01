@@ -6,6 +6,11 @@ pub fn env_nonempty(name: &str) -> Option<String> {
     env::var(name).ok().filter(|v| !v.is_empty())
 }
 
+pub fn is_production() -> bool {
+    env::var("NODE_ENV").as_deref() == Ok("production")
+        || env::var("APP_ENV").as_deref() == Ok("production")
+}
+
 #[derive(Clone, Debug)]
 pub struct SmtpConfig {
     pub host: String,
@@ -90,8 +95,7 @@ impl Config {
             jwt_secret: env_nonempty("JWT_SECRET").unwrap(),
             frontend_url: env_nonempty("FRONTEND_URL")
                 .unwrap_or_else(|| "http://localhost:3000".into()),
-            is_production: env::var("NODE_ENV").as_deref() == Ok("production")
-                || env::var("APP_ENV").as_deref() == Ok("production"),
+            is_production: is_production(),
             smtp,
             mail_from: env_nonempty("NOTIFY_FROM").or_else(|| env_nonempty("SMTP_USER")),
             admin_email: env_nonempty("ADMIN_EMAIL"),
