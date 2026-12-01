@@ -7,7 +7,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:node": "DATABASE_URL=${DATABASE_URL:-postgresql://build:build@localhost:5432/build} npm --prefix ../backend run build && SERVER_CMD='node dist/server.js' SERVER_CWD=../backend vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rust": "cargo build --manifest-path ../backend-rs/Cargo.toml && SERVER_CMD=./target/debug/dogmate-api SERVER_CWD=../backend-rs vitest run"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
