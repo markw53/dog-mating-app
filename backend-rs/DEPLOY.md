@@ -15,10 +15,10 @@ with a staging check first and a way back at every step.
 
 - **The domain must not change.** The mobile builds point at
   `https://dog-mating-app-production.up.railway.app` (`mobile/eas.json`), so
-  the Rust API has to serve that domain. That's why the plan switches the
-  existing service over instead of adding a new one.
+  the Rust API has to serve that domain. That's  why the plan switches the
+  existing service over instead of adding a new  one.
 - **The database stays shared and unchanged.** Both servers read and write it
-  identically, so switching back and forth needs no data migration.
+  identically, so switching back and forth needs  no data migration.
 - **Run one instance only**, as with Node today. Rate-limit counters and
   Socket.io rooms are kept in memory.
 
